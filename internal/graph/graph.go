@@ -6,6 +6,7 @@ import "errors"
 type Node struct {
 	cmd  string
 	deps []string
+	in   []string
 }
 
 type Graph struct {
@@ -28,6 +29,7 @@ func (g *Graph) AddNode(key string, cmd string) {
 	g.m[key] = &Node{
 		cmd:  cmd,
 		deps: make([]string, 0),
+		in:   make([]string, 0),
 	}
 }
 
@@ -37,38 +39,45 @@ func (g *Graph) AddEdge(key, n string) error {
 	if !ok {
 		return errors.New("key does not exists")
 	}
-	if _, ok := g.m[n]; !ok {
+
+	adjNode, ok := g.m[n]
+	if !ok {
 		return errors.New("dependency node does not exist")
-	}
-	if g.canReach(n, key) {
-		return errors.New("cycle insertion")
 	}
 
 	node.deps = append(node.deps, n)
+	adjNode.in = append(adjNode.in, key)
 	return nil
 }
 
-func (g *Graph) canReach(src, target string) bool {
-	s := []string{src}
-	vis := make(map[string]struct{})
+func (g *Graph) TopologicalSort() ([]*Node, error) {
+	outDegree := make(map[string]int, g.Len())
+	for k, n := range g.m {
+		outDegree[k] = len(n.deps)
+	}
 
-	for len(s) > 0 {
-		curr := s[len(s)-1]
-		s = s[:len(s)-1]
-
-		if curr == target {
-			return true
-		}
-
-		if _, ok := vis[curr]; ok {
-			continue
-		}
-
-		vis[curr] = struct{}{}
-		for _, n := range g.m[curr].deps {
-			s = append(s, n)
+	q := []string{}
+	for k := range g.m {
+		if outDegree[k] == 0 {
+			q = append(q, k)
 		}
 	}
 
-	return false
+	res := make([]*Node, 0, g.Len())
+	for len(q) > 0 {
+		t := q[0]
+		q = q[1:]
+		res = append(res, g.m[t])
+		for _, k := range g.m[t].in {
+			outDegree[k]--
+			if outDegree[k] == 0 {
+				q = append(q, k)
+			}
+		}
+	}
+
+	if len(res) != g.Len() {
+		return nil, errors.New("cycle detected")
+	}
+	return res, nil
 }

@@ -60,47 +60,19 @@ func TestAddEdge_Valid(t *testing.T) {
 	}
 }
 
-func TestAddEdge_SelfLoop(t *testing.T) {
-	g := NewGraph()
-	g.AddNode("build", "go build ./...")
-
-	err := g.AddEdge("build", "build")
-	if err == nil {
-		t.Error("expected error for self-loop")
-	}
-}
-
-func TestAddEdge_DirectCycle(t *testing.T) {
-	g := NewGraph()
-	g.AddNode("a", "cmd-a")
-	g.AddNode("b", "cmd-b")
-
-	if err := g.AddEdge("a", "b"); err != nil {
-		t.Fatalf("unexpected error adding a→b: %v", err)
-	}
-
-	err := g.AddEdge("b", "a")
-	if err == nil {
-		t.Error("expected error for cycle b→a when a→b exists")
-	}
-}
-
-func TestAddEdge_IndirectCycle(t *testing.T) {
+func TestTopologicalSort_Cycle(t *testing.T) {
 	g := NewGraph()
 	g.AddNode("a", "cmd-a")
 	g.AddNode("b", "cmd-b")
 	g.AddNode("c", "cmd-c")
 
-	if err := g.AddEdge("a", "b"); err != nil {
-		t.Fatalf("unexpected error adding a→b: %v", err)
-	}
-	if err := g.AddEdge("b", "c"); err != nil {
-		t.Fatalf("unexpected error adding b→c: %v", err)
-	}
+	g.AddEdge("a", "b")
+	g.AddEdge("b", "c")
+	g.AddEdge("c", "a")
 
-	err := g.AddEdge("c", "a")
+	_, err := g.TopologicalSort()
 	if err == nil {
-		t.Error("expected error for indirect cycle c→a when a→b→c exists")
+		t.Error("expected error for cycle a→b→c→a")
 	}
 }
 
@@ -118,19 +90,3 @@ func TestAddEdge_MultipleDependencies(t *testing.T) {
 	}
 }
 
-func TestCanReach(t *testing.T) {
-	g := NewGraph()
-	g.AddNode("a", "cmd-a")
-	g.AddNode("b", "cmd-b")
-	g.AddNode("c", "cmd-c")
-
-	g.AddEdge("a", "b")
-	g.AddEdge("b", "c")
-
-	if !g.canReach("a", "c") {
-		t.Error("expected a to reach c via b")
-	}
-	if g.canReach("c", "a") {
-		t.Error("expected c not to reach a")
-	}
-}
