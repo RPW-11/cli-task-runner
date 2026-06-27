@@ -4,9 +4,10 @@ import "errors"
 
 // Node contains the command (cmd) of the given key and other dependency commands
 type Node struct {
-	cmd  string
-	deps []string
-	in   []string
+	Key  string
+	Cmd  string
+	Deps []string
+	In   []string
 }
 
 type Graph struct {
@@ -27,9 +28,10 @@ func (g *Graph) Len() int {
 // AddNode adds node to the graph with an empty dependency.
 func (g *Graph) AddNode(key string, cmd string) {
 	g.m[key] = &Node{
-		cmd:  cmd,
-		deps: make([]string, 0),
-		in:   make([]string, 0),
+		Key:  key,
+		Cmd:  cmd,
+		Deps: make([]string, 0),
+		In:   make([]string, 0),
 	}
 }
 
@@ -45,15 +47,15 @@ func (g *Graph) AddEdge(key, n string) error {
 		return errors.New("dependency node does not exist")
 	}
 
-	node.deps = append(node.deps, n)
-	adjNode.in = append(adjNode.in, key)
+	node.Deps = append(node.Deps, n)
+	adjNode.In = append(adjNode.In, key)
 	return nil
 }
 
 func (g *Graph) TopologicalSort() ([]*Node, error) {
 	outDegree := make(map[string]int, g.Len())
 	for k, n := range g.m {
-		outDegree[k] = len(n.deps)
+		outDegree[k] = len(n.Deps)
 	}
 
 	q := []string{}
@@ -68,7 +70,7 @@ func (g *Graph) TopologicalSort() ([]*Node, error) {
 		t := q[0]
 		q = q[1:]
 		res = append(res, g.m[t])
-		for _, k := range g.m[t].in {
+		for _, k := range g.m[t].In {
 			outDegree[k]--
 			if outDegree[k] == 0 {
 				q = append(q, k)

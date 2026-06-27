@@ -1,0 +1,107 @@
+package executor
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/RPW-11/cli-task-runner/internal/graph"
+)
+
+func TestRun_Empty(t *testing.T) {
+	e := NewExecutor(nil)
+	if err := e.Run(context.Background()); err != nil {
+		t.Errorf("expected nil error for empty task list, got %v", err)
+	}
+}
+
+func TestRun_SingleTask(t *testing.T) {
+	tasks := []*graph.Node{
+		{Key: "a", Cmd: "true", Deps: []string{}, In: []string{}},
+	}
+	e := NewExecutor(tasks)
+	if err := e.Run(context.Background()); err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+func TestRun_TaskFails(t *testing.T) {
+	tasks := []*graph.Node{
+		{Key: "a", Cmd: "false", Deps: []string{}, In: []string{}},
+	}
+	e := NewExecutor(tasks)
+	if err := e.Run(context.Background()); err == nil {
+		t.Error("expected error from failing task")
+	}
+}
+
+func TestRun_DependencyOrder(t *testing.T) {
+	f, err := os.CreateTemp("", "executor-test-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(f.Name())
+	f.Close()
+
+	tasks := []*graph.Node{
+		{Key: "b", Cmd: fmt.Sprintf("printf B >> '%s'", f.Name()), Deps: []string{}, In: []string{"a"}},
+		{Key: "a", Cmd: fmt.Sprintf("printf A >> '%s'", f.Name()), Deps: []string{"b"}, In: []string{}},
+	}
+	e := NewExecutor(tasks)
+	if err := e.Run(context.Background()); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	content, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(content) != "BA" {
+		t.Errorf("expected order BA, got %q", string(content))
+	}
+}
+
+func TestRun_Parallel(t *testing.T) {
+	tasks := []*graph.Node{
+		{Key: "a", Cmd: "sleep 0.1", Deps: []string{}, In: []string{}},
+		{Key: "b", Cmd: "sleep 0.1", Deps: []string{}, In: []string{}},
+	}
+	e := NewExecutor(tasks)
+	start := time.Now()
+	if err := e.Run(context.Background()); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if elapsed := time.Since(start); elapsed >= 200*time.Millisecond {
+		t.Errorf("expected parallel execution under 200ms, took %v", elapsed)
+	}
+}
+
+func TestRun_ContextCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	tasks := []*graph.Node{
+		{Key: "a", Cmd: "sleep 10", Deps: []string{}, In: []string{}},
+	}
+	e := NewExecutor(tasks)
+	if err := e.Run(ctx); err == nil {
+		t.Error("expected error for cancelled context")
+	}
+}
+
+func TestRun_ErrorCancelsOthers(t *testing.T) {
+	tasks := []*graph.Node{
+		{Key: "fail", Cmd: "false", Deps: []string{}, In: []string{}},
+		{Key: "slow", Cmd: "sleep 10", Deps: []string{}, In: []string{}},
+	}
+	e := NewExecutor(tasks)
+	start := time.Now()
+	if err := e.Run(context.Background()); err == nil {
+		t.Error("expected error from failing task")
+	}
+	if elapsed := time.Since(start); elapsed >= 5*time.Second {
+		t.Errorf("expected fast cancellation, took %v", elapsed)
+	}
+}
