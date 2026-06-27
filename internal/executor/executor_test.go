@@ -1,14 +1,87 @@
 package executor
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/RPW-11/cli-task-runner/internal/graph"
 )
+
+func newTestLogger(taskName string, out *bytes.Buffer) *CommandLogger {
+	return &CommandLogger{
+		taskName: taskName,
+		mu:       &sync.Mutex{},
+		out:      out,
+	}
+}
+
+func TestCommandLogger_Write_SingleLine(t *testing.T) {
+	var out bytes.Buffer
+	l := newTestLogger("build", &out)
+
+	l.Write([]byte("compiling...\n"))
+
+	if got := out.String(); got != "[build] compiling...\n" {
+		t.Errorf("unexpected output: %q", got)
+	}
+}
+
+func TestCommandLogger_Write_MultiLine(t *testing.T) {
+	var out bytes.Buffer
+	l := newTestLogger("lint", &out)
+
+	l.Write([]byte("line1\nline2\nline3\n"))
+
+	expected := "[lint] line1\n[lint] line2\n[lint] line3\n"
+	if got := out.String(); got != expected {
+		t.Errorf("unexpected output: %q", got)
+	}
+}
+
+func TestCommandLogger_Write_Buffering(t *testing.T) {
+	var out bytes.Buffer
+	l := newTestLogger("test", &out)
+
+	l.Write([]byte("partial"))
+
+	if out.Len() != 0 {
+		t.Errorf("expected no output before newline, got %q", out.String())
+	}
+
+	l.Write([]byte(" line\n"))
+
+	if got := out.String(); got != "[test] partial line\n" {
+		t.Errorf("unexpected output: %q", got)
+	}
+}
+
+func TestCommandLogger_Flush(t *testing.T) {
+	var out bytes.Buffer
+	l := newTestLogger("run", &out)
+
+	l.Write([]byte("no newline at end"))
+	l.Flush()
+
+	if got := out.String(); got != "[run] no newline at end\n" {
+		t.Errorf("unexpected output: %q", got)
+	}
+}
+
+func TestCommandLogger_Flush_Empty(t *testing.T) {
+	var out bytes.Buffer
+	l := newTestLogger("run", &out)
+
+	l.Flush()
+
+	if out.Len() != 0 {
+		t.Errorf("expected no output for empty flush, got %q", out.String())
+	}
+}
 
 func TestRun_Empty(t *testing.T) {
 	e := NewExecutor(nil)

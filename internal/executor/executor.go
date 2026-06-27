@@ -13,6 +13,7 @@ const MAX_WORKERS = 4
 
 type Executor struct {
 	mu        sync.Mutex
+	logMu     sync.Mutex
 	completed map[string]struct{}
 	tasks     []*graph.Node
 }
@@ -53,7 +54,7 @@ func (e *Executor) Run(ctx context.Context) error {
 	for i := 0; i < MAX_WORKERS; i++ {
 		go func() {
 			for node := range ready {
-				err := e.execute(ctx, node.Cmd)
+				err := e.execute(ctx, node.Key, node.Cmd)
 				resultCh <- taskResult{key: node.Key, err: err}
 			}
 		}()
@@ -92,12 +93,20 @@ func (e *Executor) Run(ctx context.Context) error {
 	return firstErr
 }
 
-func (e *Executor) execute(ctx context.Context, cmd string) error {
+func (e *Executor) execute(ctx context.Context, key, cmd string) error {
+	logger := CommandLogger{
+		taskName: key,
+		mu:       &e.logMu,
+		out:      os.Stdout,
+	}
+
 	c := exec.CommandContext(ctx, "sh", "-c", cmd)
-	c.Stdout = os.Stdout
-	c.Stderr = os.Stderr
-	c.Stdin = os.Stdin
-	return c.Run()
+	c.Stdout = &logger
+	c.Stderr = &logger
+
+	err := c.Run()
+	logger.Flush()
+	return err
 }
 
 func (e *Executor) completeTask(name string) {

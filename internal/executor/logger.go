@@ -1,0 +1,43 @@
+package executor
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"sync"
+)
+
+type CommandLogger struct {
+	taskName string
+	mu       *sync.Mutex
+	out      io.Writer
+	buf      []byte
+}
+
+func (c *CommandLogger) Write(p []byte) (int, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.buf = append(c.buf, p...)
+	for {
+		i := bytes.IndexByte(c.buf, '\n')
+		if i < 0 {
+			break
+		}
+		fmt.Fprintf(c.out, "[%s] %s\n", c.taskName, string(c.buf[:i]))
+		c.buf = c.buf[i+1:]
+	}
+	return len(p), nil
+}
+
+func (c *CommandLogger) Flush() {
+	if len(c.buf) == 0 {
+		return
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	fmt.Fprintf(c.out, "[%s] %s\n", c.taskName, string(c.buf))
+	c.buf = c.buf[:0]
+}
