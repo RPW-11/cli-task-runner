@@ -24,7 +24,7 @@ func (c *CommandLogger) Write(p []byte) (int, error) {
 		if i < 0 {
 			break
 		}
-		fmt.Fprintf(c.out, "[%s] %s\n", c.taskName, string(c.buf[:i]))
+		fmt.Fprintf(c.out, "\033[32m[%s]\033[0m %s\n", c.taskName, string(c.buf[:i]))
 		c.buf = c.buf[i+1:]
 	}
 	return len(p), nil
@@ -38,6 +38,6 @@ func (c *CommandLogger) Flush() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	fmt.Fprintf(c.out, "[%s] %s\n", c.taskName, string(c.buf))
+	fmt.Fprintf(c.out, "\033[32m[%s]\033[0m %s\n", c.taskName, string(c.buf))
 	c.buf = c.buf[:0]
 }
