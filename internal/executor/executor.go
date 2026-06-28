@@ -94,18 +94,16 @@ func (e *Executor) Run(ctx context.Context) error {
 }
 
 func (e *Executor) execute(ctx context.Context, key, cmd string) error {
-	logger := CommandLogger{
-		taskName: key,
-		mu:       &e.logMu,
-		out:      os.Stdout,
-	}
+	stdout := &CommandLogger{taskName: key, mu: &e.logMu, out: os.Stdout}
+	stderr := &CommandLogger{taskName: key, mu: &e.logMu, out: os.Stdout, isError: true}
 
 	c := exec.CommandContext(ctx, "sh", "-c", cmd)
-	c.Stdout = &logger
-	c.Stderr = &logger
+	c.Stdout = stdout
+	c.Stderr = stderr
 
 	err := c.Run()
-	logger.Flush()
+	stdout.Flush()
+	stderr.Flush()
 	return err
 }
 

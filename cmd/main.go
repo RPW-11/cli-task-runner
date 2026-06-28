@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 
 	"github.com/RPW-11/cli-task-runner/internal"
 	"github.com/RPW-11/cli-task-runner/internal/executor"
@@ -26,6 +27,6 @@ func main() {
 
 	e := executor.NewExecutor(tasks)
 	if err := e.Run(context.Background()); err != nil {
-		log.Fatalf("error running tasks: %v", err)
+		os.Exit(1)
 	}
 }
