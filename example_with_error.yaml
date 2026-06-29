@@ -1,0 +1,13 @@
+tasks:
+  lint:
+    cmd: echo "running linter..."
+    deps: []
+  test:
+    cmd: echo "running tests..."
+    deps: []
+  build:
+    cmd: cat nonexistent_file.txt
+    deps: ["lint", "test"]
+  deploy:
+    cmd: echo "deploying..."
+    deps: ["build"]

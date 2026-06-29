@@ -1,0 +1,16 @@
+tasks:
+  lint:
+    cmd: echo "running linter..."
+    deps: []
+  test:
+    cmd: echo "running tests..."
+    deps: []
+  build:
+    cmd: exit 1
+    deps: ["lint", "test"]
+  docker:
+    cmd: echo "building image..."
+    deps: ["build"]
+  deploy:
+    cmd: echo "deploying to prod..."
+    deps: ["docker"]
