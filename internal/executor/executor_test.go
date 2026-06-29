@@ -26,7 +26,7 @@ func TestCommandLogger_Write_SingleLine(t *testing.T) {
 
 	l.Write([]byte("compiling...\n"))
 
-	if got := out.String(); got != "[build] compiling...\n" {
+	if got := out.String(); got != "\033[32m[build]\033[0m compiling...\n" {
 		t.Errorf("unexpected output: %q", got)
 	}
 }
@@ -37,7 +37,7 @@ func TestCommandLogger_Write_MultiLine(t *testing.T) {
 
 	l.Write([]byte("line1\nline2\nline3\n"))
 
-	expected := "[lint] line1\n[lint] line2\n[lint] line3\n"
+	expected := "\033[32m[lint]\033[0m line1\n\033[32m[lint]\033[0m line2\n\033[32m[lint]\033[0m line3\n"
 	if got := out.String(); got != expected {
 		t.Errorf("unexpected output: %q", got)
 	}
@@ -55,7 +55,7 @@ func TestCommandLogger_Write_Buffering(t *testing.T) {
 
 	l.Write([]byte(" line\n"))
 
-	if got := out.String(); got != "[test] partial line\n" {
+	if got := out.String(); got != "\033[32m[test]\033[0m partial line\n" {
 		t.Errorf("unexpected output: %q", got)
 	}
 }
@@ -67,7 +67,7 @@ func TestCommandLogger_Flush(t *testing.T) {
 	l.Write([]byte("no newline at end"))
 	l.Flush()
 
-	if got := out.String(); got != "[run] no newline at end\n" {
+	if got := out.String(); got != "\033[32m[run]\033[0m no newline at end\n" {
 		t.Errorf("unexpected output: %q", got)
 	}
 }

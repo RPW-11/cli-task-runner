@@ -52,6 +52,10 @@ func (g *Graph) AddEdge(key, n string) error {
 	return nil
 }
 
+func (g *Graph) Nodes() map[string]*Node {
+	return g.m
+}
+
 func (g *Graph) TopologicalSort() ([]*Node, error) {
 	outDegree := make(map[string]int, g.Len())
 	for k, n := range g.m {
