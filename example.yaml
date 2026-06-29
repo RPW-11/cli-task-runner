@@ -6,7 +6,7 @@ tasks:
     cmd: echo "running tests..."
     deps: []
   build:
-    cmd: exit 1
+    cmd: echo "building..."
     deps: ["lint", "test"]
   docker:
     cmd: echo "building image..."
